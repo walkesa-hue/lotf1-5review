@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lord of the Flies Review Game</title>
+<style>
+  body { margin: 0; overflow: hidden; font-family: sans-serif; background: #87CEFA; }
+  canvas { display: block; margin: auto; background: #87CEFA; }
+  #score { position: absolute; top: 10px; left: 10px; font-size: 20px; color: white; }
+</style>
+</head>
+<body>
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const lanesY = [100, 200, 300, 400];
+let score = 0;
+let currentQuestion = 0;
+let gameOver = false;
+
+// Player
+const player = { x: 175, y: lanesY[1], width: 50, height: 50, lane: 1 };
+
+// Questions
+const questions = [
+  { q:"Who is elected chief of the boys?", options:["Jack","Ralph","Piggy","Simon"], answer:1 },
+  { q:"Who represents intellect and reason?", options:["Ralph","Jack","Piggy","Simon"], answer:2 },
+  { q:"Who is obsessed with hunting?", options:["Piggy","Jack","Ralph","Simon"], answer:1 },
+  { q:"Who first suggests that the boys should make a signal fire?", options:["Jack","Ralph","Simon","Piggy"], answer:1 },
+  { q:"Who discovers the conch shell first?", options:["Ralph","Piggy","Jack","Simon"], answer:0 },
+  { q:"Who often helps the littluns and is shy and sensitive?", options:["Ralph","Simon","Jack","Piggy"], answer:1 },
+  { q:"How do the boys arrive on the island?", options:["Boat","Plane crash","Shipwreck","Stranded from a cruise"], answer:1 },
+  { q:"What does the conch symbolize?", options:["Power and order","Danger","Fear","Freedom"], answer:0 },
+  { q:"Why do the boys struggle to make a signal fire at first?", options:["No wood","Don’t cooperate","Afraid of fire","Don’t know how"], answer:1 },
+  { q:"What is the first thing Ralph does after becoming chief?", options:["Explore","Make shelters","Hunt pigs","Blow the conch"], answer:1 },
+  { q:"What happens to the boy with the mulberry-colored birthmark?", options:["Becomes chief","Disappears/may die","Joins Jack’s tribe","Finds food"], answer:1 },
+  { q:"What activity distracts the boys from keeping the fire going?", options:["Building shelters","Hunting","Swimming","Exploring"], answer:1 },
+  { q:"What does Piggy constantly remind the boys to do?", options:["Keep hunting","Keep fire going","Avoid beast","Follow Jack"], answer:1 },
+  { q:"What does the 'beast' represent?", options:["Fear and savagery","Actual animals","Rules","Friendship"], answer:0 },
+  { q:"What does the signal fire represent?", options:["Hope and rescue","Danger","Savagery","Chaos"], answer:0 },
+  { q:"What does the conch represent in meetings?", options:["Leadership and order","Strength","Fear","Chaos"], answer:0 },
+  { q:"The Lord of the Flies symbolizes:", options:["Fear of unknown","Evil and savagery","Rescue","Rules"], answer:1 },
+  { q:"The littluns’ fear of the 'beastie' shows:", options:["Imagination","Power of fear","Courage","Leadership"], answer:1 },
+  { q:"Piggy’s glasses are used for:", options:["Reading maps","Starting fires","Seeing the beast","Looking at conch"], answer:1 },
+  { q:"'We’re not savages…' Who says this?", options:["Ralph","Jack","Piggy","Simon"], answer:1 },
+  { q:"'I ought to be chief…' Who says this?", options:["Jack","Ralph","Simon","Piggy"], answer:0 },
+  { q:"'We can use this to call the others.' What object?", options:["Piggy’s glasses","The conch","A shell","Fire"], answer:1 },
+  { q:"'Maybe there is a beast… maybe it’s only us.' Who?", options:["Ralph","Simon","Piggy","Jack"], answer:1 },
+  { q:"'We’ll have rules! Lots of rules!' Who?", options:["Ralph","Jack","Simon","Piggy"], answer:0 },
+  { q:"'The fire is the most important thing on the island.' Who?", options:["Jack","Ralph","Simon","Piggy"], answer:1 }
+];
+
+// Answer orbs and obstacles
+let orbs = [];
+let obstacles = [];
+
+// Controls
+document.addEventListener('keydown', e=>{
+  if(gameOver) return;
+  if(e.key==='ArrowUp' && player.lane>0){ player.lane--; player.y = lanesY[player.lane]; }
+  if(e.key==='ArrowDown' && player.lane<3){ player.lane++; player.y = lanesY[player.lane]; }
+  if(e.key==='ArrowLeft'){ player.x -= 50; if(player.x<0) player.x=0; }
+  if(e.key==='ArrowRight'){ player.x += 50; if(player.x>canvas.width-50) player.x=canvas.width-50; }
+});
+
+// Spawn answer orbs
+function spawnOrb(){
+  if(currentQuestion >= questions.length) return;
+  const q = questions[currentQuestion];
+  orbs = [];
+  for(let i=0;i<4;i++){
+    orbs.push({
+      x: 50*i + 60,
+      y: 0,
+      lane: i,
+      correct: i===q.answer,
+      letter: String.fromCharCode(65+i)
+    });
+  }
+}
+
+// Spawn obstacles randomly
+function spawnObstacle(){
+  obstacles.push({
+    x: Math.random()* (canvas.width-50),
+    y: 0,
+    width: 50,
+    height: 50
+  });
+}
+
+// Update positions
+function update(){
+  if(gameOver) return;
+  orbs.forEach(o=>o.y += 3);
+  obstacles.forEach(ob=>ob.y += 4);
+
+  // Check collisions with orbs
+  orbs.forEach((o,index)=>{
+    if(o.y+40 >= player.y && o.y <= player.y+player.height && Math.abs(o.x-player.x)<40){
+      if(o.correct){
+        score +=10;
+        alert("Correct! +10 points");
+      } else {
+        score -=5;
+        alert("Wrong! -5 points");
+      }
+      currentQuestion++;
+      document.getElementById('score').innerText="Score: "+score;
+      spawnOrb();
+    }
+  });
+
+  // Remove off-screen orbs
+  orbs = orbs.filter(o=>o.y<canvas.height);
+
+  // Check collisions with obstacles
+  obstacles.forEach((ob,index)=>{
+    if(ob.y+ob.height >= player.y && ob.y <= player.y+player.height && Math.abs(ob.x-player.x)<50){
+      score -=2;
+      document.getElementById('score').innerText="Score: "+score;
+      obstacles.splice(index,1);
+    }
+  });
+
+  // Remove off-screen obstacles
+  obstacles = obstacles.filter(ob=>ob.y<canvas.height);
+
+  if(currentQuestion >= questions.length && orbs.length===0){
+    gameOver = true;
+  }
+}
+
+// Draw everything
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Draw player
+  ctx.fillStyle = "red";
+  ctx.fillRect(player.x,player.y,player.width,player.height);
+
+  // Draw orbs
+  orbs.forEach(o=>{
+    ctx.fillStyle = o.correct ? "green":"yellow";
+    ctx.beginPath();
+    ctx.arc(o.x,o.y,20,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle="black";
+    ctx.font="20px Arial";
+    ctx.fillText(o.letter,o.x-6,o.y+6);
+  });
+
+  // Draw obstacles
+  obstacles.forEach(ob=>{
+    ctx.fillStyle = "brown";
+    ctx.fillRect(ob.x,ob.y,ob.width,ob.height);
+  });
+
+  // Draw question
+  if(!gameOver && currentQuestion<questions.length){
+    ctx.fillStyle="black";
+    ctx.font="16px Arial";
+    ctx.fillText(questions[currentQuestion].q,10,30);
+  }
+
+  // Game over screen
+  if(gameOver){
+    ctx.fillStyle = "black";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="white";
+    ctx.font="30px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("You Finished!",canvas.width/2,canvas.height/2-30);
+    ctx.fillText("Final Score: "+score,canvas.width/2,canvas.height/2+20);
+  }
+}
+
+// Game loop
+let orbTimer=0, obstacleTimer=0;
+function loop(){
+  if(!gameOver){
+    update();
+    draw();
+    orbTimer++;
+    obstacleTimer++;
+    if(orbTimer>60){ spawnOrb(); orbTimer=0; }
+    if(obstacleTimer>90){ spawnObstacle(); obstacleTimer=0; }
+  } else {
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+spawnOrb();
+loop();
+</script>
+</body>
+</html>
